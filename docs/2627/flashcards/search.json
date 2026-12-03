@@ -181,6 +181,314 @@
     "text": "r tips\n\n\ninterprtation interprtation interprtation"
   },
   {
+    "objectID": "block3/num-num.html",
+    "href": "block3/num-num.html",
+    "title": "Numeric/numeric example",
+    "section": "",
+    "text": "RQ: Does the influence of bill length on body mass vary depending on flipper length?\nlibrary(palmerpenguins)\nHere we are using the palmer penguins dataset1. The dataset contains a variety of information for a total of 344 adult penguins, including body measurements (bill length (bill_length_mm; measured in mm)/depth (bill_length_mm; measured in mm), flipper length (flipper_length_mm; measured in mm), body mass (body_mass_g; measured in grams)) for male and female (sex) penguins from three species (species; categorised as Adelie, Chinstrap, or Gentoo) across three Antarctic islands (island; categorised as Biscoe, Dream, or Torgersen) from 2007-2009 (year).\nThe relevant variables for our RQ are bill_length_mm, body_mass_g, and flipper_length_mm.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#summarisedescribe-data",
+    "href": "block3/num-num.html#summarisedescribe-data",
+    "title": "Numeric/numeric example",
+    "section": "Summarise/describe data",
+    "text": "Summarise/describe data\nBecause all variables are continuous, we can use psych::describe() to generate our summary statistics table.\n\npenguins |&gt;\n  # Select only the variables we want in the table\n  select(bill_length_mm, body_mass_g, flipper_length_mm) |&gt;\n  \n  # Give the variables more readable names\n  rename(\n    'Bill length (mm)' = bill_length_mm,\n    'Body mass (g)' = body_mass_g,\n    'Flipper length (mm)' = flipper_length_mm\n  ) |&gt;\n  \n  # Use describe() from the psych package to get descriptive stats\n  psych::describe() |&gt;\n  \n  # Select only the summary stats we care about\n  select(n, mean, sd, min, max) |&gt;\n  \n  # Give these stats more readable names\n  rename(\"N\" = n, \"Mean\" = mean, \"SD\" = sd, \"Minimum\" = min, \"Maximum\" = max) |&gt;\n  \n  # kable() from the kableExtra package formats the table nicely\n  kableExtra::kable(\n    caption = \"Descriptive statistics for penguins' bill length, body mass, and flipper length\",\n    digits = 2\n  ) |&gt;\n  kableExtra::kable_styling()\n\n\nDescriptive statistics for penguins' bill length, body mass, and flipper length\n\n\n\nN\nMean\nSD\nMinimum\nMaximum\n\n\n\n\nBill length (mm)\n342\n43.9\n5.46\n32.1\n59.6\n\n\nBody mass (g)\n342\n4201.8\n801.95\n2700.0\n6300.0\n\n\nFlipper length (mm)\n342\n200.9\n14.06\n172.0\n231.0",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#visualise-data",
+    "href": "block3/num-num.html#visualise-data",
+    "title": "Numeric/numeric example",
+    "section": "Visualise data",
+    "text": "Visualise data\nIt’s often a little tricky to visualise how three continuous variables are all interrelated.\nOne way is to use the x axis for one predictor, the y axis for the outcome, and to colour by the second predictor:\n\npenguins |&gt;\n  ggplot(aes(x = bill_length_mm, y = body_mass_g, colour = flipper_length_mm)) +\n  geom_point() +\n  labs(\n    x = 'Bill length (mm)',\n    y = 'Body mass (g)',\n    colour = 'Flipper\\nlength\\n(mm)'\n  )\n\n\n\n\n\n\n\n\nAnother (potentially clearer, but more complicated) way is to define “cut points” in the range of the second predictor, chunk together those values, and essentially treat each chunk as a level of a categorical predictor. For example, if we use the cut points of the mean, the mean – 1 SD, and the mean + 1 SD, we get:\n\npenguins |&gt;\n  mutate(\n    flipper_length_mm_bin = cut(\n      flipper_length_mm,\n      # define the cut points\n      breaks = c( \n        min(flipper_length_mm , na.rm = T),   # the bottom cut point = the min\n        mean(flipper_length_mm, na.rm = T) - sd(flipper_length_mm, na.rm = T), \n        mean(flipper_length_mm, na.rm = T), \n        mean(flipper_length_mm, na.rm = T) + sd(flipper_length_mm, na.rm = T), \n        max(flipper_length_mm , na.rm = T)   # the top cut point = the max\n        ),\n      include.lowest = TRUE,\n      # label each interval between the cut points\n      labels = c(\n        'Flipper length,\\n from min \\nto mean – 1 SD', \n        'Flipper length,\\n from mean – 1 SD \\nto mean', \n        'Flipper length,\\n from mean \\nto mean + 1 SD',\n        'Flipper length,\\n from mean + 1 SD \\nto max' \n      )\n    )\n  ) |&gt;\n  filter(!is.na(flipper_length_mm_bin)) |&gt;  # drop any NAs in this column\n  ggplot(aes(x = bill_length_mm, y = body_mass_g)) +\n  facet_wrap(~flipper_length_mm_bin, nrow = 1) +\n  geom_point() +\n  geom_smooth(method = 'lm', se = F) +\n  labs(\n    x = 'Bill length (mm)',\n    y = 'Body mass (g)'\n  )\n\n\n\n\n\n\n\n\n(If you use this kind of plot, make sure to say that the cut points are defined only for the purposes of visualisation and not used in the analysis! Otherwise your reader might get confused.)",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#set-up-predictors",
+    "href": "block3/num-num.html#set-up-predictors",
+    "title": "Numeric/numeric example",
+    "section": "Set up predictors",
+    "text": "Set up predictors\nNo penguins in our dataset had zero mm flipper or bill lengths. We might want to mean centre both of these predictor variables so that we can consider the difference in body mass between penguins with average flipper lengths and average bill lengths.\n\npenguins &lt;- penguins |&gt;\n  mutate(\n    flipper_length_mm_c = flipper_length_mm - mean(flipper_length_mm, na.rm = T),\n    bill_length_mm_c = bill_length_mm - mean(bill_length_mm, na.rm = T)\n  )",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#mathematical-model-specification",
+    "href": "block3/num-num.html#mathematical-model-specification",
+    "title": "Numeric/numeric example",
+    "section": "Mathematical model specification",
+    "text": "Mathematical model specification\n\\[\n\\begin{align}\n\\text{body\\_mass\\_g} ~=~ & \\beta_0 + (\\beta_1 \\cdot \\text{flipper\\_length\\_mm\\_c}) + \\\\\n& (\\beta_2 \\cdot \\text{bill\\_length\\_mm\\_c}) ~ + \\\\  \n& (\\beta_3 \\cdot \\text{flipper\\_length\\_mm\\_c} \\cdot \\text{bill\\_length\\_mm\\_c})  +\n\\epsilon\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\n\\text{body\\_mass\\_g} ~=~ & \\beta_0 + (\\beta_1 \\cdot \\text{flipper\\_length\\_mm\\_c}) + \\\\\n& (\\beta_2 \\cdot \\text{bill\\_length\\_mm\\_c}) ~ + \\\\  \n& (\\beta_3 \\cdot \\text{flipper\\_length\\_mm\\_c} \\cdot \\text{bill\\_length\\_mm\\_c})  +\n\\epsilon\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#h0-and-h1",
+    "href": "block3/num-num.html#h0-and-h1",
+    "title": "Numeric/numeric example",
+    "section": "H0 and H1",
+    "text": "H0 and H1\nFor most RQs that require interaction models, we’re interested in testing the hypothesis that there’s no difference in how some predictor x is associated with the outcome y for different values of z. In other words, we are interested in testing the null hypothesis that the interaction term is zero.\nFor the model above:\n\\[\n\\begin{align}\nH_0 &: \\beta_3 = 0\\\\\nH_1 &: \\beta_3 \\neq 0\\\\\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\nH_0 &: \\beta_3 = 0\\\\\nH_1 &: \\beta_3 \\neq 0\\\\\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#fit-the-model",
+    "href": "block3/num-num.html#fit-the-model",
+    "title": "Numeric/numeric example",
+    "section": "Fit the model",
+    "text": "Fit the model\n\nmdl_nn &lt;- lm(body_mass_g ~ flipper_length_mm_c * bill_length_mm_c, data = penguins)\n\nEach row in the summary() output of the model will correspond to one of the estimated \\(\\beta\\)’s in the equation above.\n\nsummary(mdl_nn)\n\n\nCall:\nlm(formula = body_mass_g ~ flipper_length_mm_c * bill_length_mm_c, \n    data = penguins)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-1040.2  -283.1   -23.9   241.9  1241.4 \n\nCoefficients:\n                                     Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)                          4141.488     26.453  156.56  &lt; 2e-16 ***\nflipper_length_mm_c                    45.391      2.108   21.53  &lt; 2e-16 ***\nbill_length_mm_c                       11.825      5.316    2.22  0.02679 *  \nflipper_length_mm_c:bill_length_mm_c    1.200      0.322    3.72  0.00023 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 387 on 338 degrees of freedom\n  (2 observations deleted due to missingness)\nMultiple R-squared:  0.769, Adjusted R-squared:  0.767 \nF-statistic:  376 on 3 and 338 DF,  p-value: &lt;2e-16",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#interpret-results",
+    "href": "block3/num-num.html#interpret-results",
+    "title": "Numeric/numeric example",
+    "section": "Interpret results",
+    "text": "Interpret results\n\n\\(\\beta_0\\) = (Intercept) = 4141.49\n\nA penguin with average flipper and bill length is estimated to have a body mass of 4141.49 g.\n\n\n\n\\(\\beta_1\\) = flipper_length_mm_c = 45.39\n\nFor a penguin with average bill length, increasing 1 mm of flipper length is associated with an increase of 45.39 g in body mass. \n\n\n\n\\(\\beta_2\\) = bill_length_mm_c = 11.82\n\nFor a penguin with average flipper length, increasing 1 mm of bill length is associated with an increase of 11.82 g in body mass. \n\n\n\n\\(\\beta_3\\) = flipper_length_mm_c:bill_length_mm_c = 1.2\n\nWhen flipper length increases by 1 mm, the association between bill length and body mass is estimated to increase by1.2.\nOr: When bill length increases by 1 mm, the association between flipper length and body mass is estimated to increase by 1.2.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#addressing-h0-in-apa-format",
+    "href": "block3/num-num.html#addressing-h0-in-apa-format",
+    "title": "Numeric/numeric example",
+    "section": "Addressing H0 in APA format",
+    "text": "Addressing H0 in APA format\n\nconfint(mdl_nn) |&gt;\n  round(2)\n\n                                       2.5 %  97.5 %\n(Intercept)                          4089.45 4193.52\nflipper_length_mm_c                    41.24   49.54\nbill_length_mm_c                        1.37   22.28\nflipper_length_mm_c:bill_length_mm_c    0.57    1.83\n\n\n\nThe adjustment to the effect of flipper length for different bill lengths is significantly different from zero (\\(b\\) = 1.20, 95% CI [0.57, 1.83], \\(p\\) &lt; .001). We can therefore reject H0.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#visualise-the-model",
+    "href": "block3/num-num.html#visualise-the-model",
+    "title": "Numeric/numeric example",
+    "section": "Visualise the model",
+    "text": "Visualise the model\nWe can do this using the probe_interaction() function from the interactions package.\nIn terms of of specification, it might be useful to look up the helper function (i.e., ?probe_interaction). As a quick guide:\n\nmodel =: The name model to be used\n\npred =: The continuous predictor variable that will appear on the x-axis\n\nmodx =: The continuous moderator variable\n\ninterval =: If we say TRUE, then confidence/prediction intervals will be plotted around the line\n\njnplot =: Since we are looking at a numeric x numeric interaction, we want to specify that this is TRUE\n\nRemember to give your plot informative titles/labels. You, for example, likely want to give your plot:\n\na clear and concise title (specify main.title =)\n\naxis labels with units or scale included (specify x.label = and y.label =)\n\na legend title (specify legend.main =)\n\n\nlibrary(interactions)\n\nplt_mdl_nn &lt;- probe_interaction(\n  model = mdl_nn,\n  pred = flipper_length_mm_c,\n  modx = bill_length_mm_c,\n  cond.int = T,\n  interval = T,\n  jnplot = T,\n  main.title = \"How bill length effects the association between\\nflipper length and body mass\",\n  x.label = \"Flipper length (in mm; mean centered)\",\n  y.label = \"Body mass (in g)\",\n  legend.main = \"Bill length(in mm;\\nmean centered)\"\n)\n\nFrom the above, we can choose to extract different information/visualisations of simple slopes (this will likely be dependent upon the question(s) you are trying to answer) - the interaction plot, simple slopes analysis only, Johnson-Neyman plot only, or both simple slopes and Johnson-Neyman plot:\n\nInteraction plot\nThe default simple slopes analysis selects \\(z\\)-values for us at which to test the slope. The defaults are: the mean of \\(Z\\), and \\(+1~SD\\) and \\(-1~SD\\) from the mean:\n\nplt_mdl_nn$interactplot\n\n\n\n\n\n\n\n\n\n\nSimple slopes and their significance tests\nHere we can look a the significance of each slope:\n\nplt_mdl_nn$simslopes$slopes\n\n  Value of bill_length_mm_c Est. S.E. 2.5% 97.5% t val.        p\n1                 -5.46e+00 38.8 3.19 32.6  45.1   12.2 1.38e-28\n2                  4.63e-15 45.4 2.11 41.2  49.5   21.5 2.38e-65\n3                  5.46e+00 51.9 2.22 47.6  56.3   23.4 1.40e-72\n\n\n\n\nJohnson-Neyman plot\nThe Johnson-Neyman plot allows us to visualise the regions of significance - i.e., it identifies the range of the moderator variable \\((Z)\\) where the effect of the independent variable \\((X)\\) on the dependent variable \\((Y)\\) is statistically significant (e.g., \\(p &lt; .05\\)). Outwith these regions, the effect of the independent variable is not significant.\nPointers to help with interpretation of the plot:\n\nx-axis = Values of moderator variable \\((Z)\\)\n\ny-axis = The conditional effect (slope) of the independent variable \\((X)\\) on the dependent variable \\((Y)\\)\n\nBold black line (range of observed data) = The actual range of the moderator variable \\((Z)\\) values within the dataset. This helps with interpretation of results, and more importantly, avoid extrapolation - i.e., should help to ensure that the interpretations of the plot are data-driven and based on the actually observed data\n\nZero line = The horizontal line at \\(y = 0\\) indicates the point where the effect of the IV \\((X)\\) on the DV \\((Y)\\) is neither positive or negative\n\nShaded areas = Regions where the effect is significant (e.g., outside the bounds of 95% confidence intervals that include zero) are highlighted in blue. Regions where the effect is non-significant (e.g., crosses the zero line, inside the bounds of the 95% confidence intervals that include zero) are highlighted in red\n\n\nplt_mdl_nn$simslopes$jnplot",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/num-num.html#footnotes",
+    "href": "block3/num-num.html#footnotes",
+    "title": "Numeric/numeric example",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nHorst, A. M., Hill, A. P., & Gorman, K. B. (2020). palmerpenguins: Palmer Archipelago (Antarctica) penguin data. R package version 0.1.0. https://allisonhorst.github.io/palmerpenguins/ doi: 10.5281/zenodo.3960218↩︎",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/numeric example"
+    ]
+  },
+  {
+    "objectID": "block3/multiple-comparisons.html",
+    "href": "block3/multiple-comparisons.html",
+    "title": "Correcting for multiple comparisons",
+    "section": "",
+    "text": "Think back to Type I errors from DAPR1. When we conduct an hypothesis test, and we set \\(\\alpha = .05\\), we will reject the null hypothesis \\(H_0\\) when we find a \\(p &lt; .05\\).\nNow remember what a \\(p\\)-value represents: the chance of observing a statistic at least as extreme as the one we do have, assuming the null hypothesis to be true. This means that if \\(H_0\\) is true, then we will still observe a \\(p &lt; .05\\) 5% of the time. So, our chance of making a Type I error = the threshold (\\(\\alpha\\)) at which below a \\(p\\)-value results in us rejecting \\(H_0\\).\nWe accept a 5% error rate overall. But this error rate applies to each statistical test we run. So if we conduct an analysis in which we plan on conducting lots of tests of different comparisons, the chance of an error being made increases substantially. Across all the tests performed, that chance will be much higher than our accepted risk level of 5%.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Correcting for multiple comparisons"
+    ]
+  },
+  {
+    "objectID": "block3/multiple-comparisons.html#the-multiple-comparisons-problem",
+    "href": "block3/multiple-comparisons.html#the-multiple-comparisons-problem",
+    "title": "Correcting for multiple comparisons",
+    "section": "",
+    "text": "Think back to Type I errors from DAPR1. When we conduct an hypothesis test, and we set \\(\\alpha = .05\\), we will reject the null hypothesis \\(H_0\\) when we find a \\(p &lt; .05\\).\nNow remember what a \\(p\\)-value represents: the chance of observing a statistic at least as extreme as the one we do have, assuming the null hypothesis to be true. This means that if \\(H_0\\) is true, then we will still observe a \\(p &lt; .05\\) 5% of the time. So, our chance of making a Type I error = the threshold (\\(\\alpha\\)) at which below a \\(p\\)-value results in us rejecting \\(H_0\\).\nWe accept a 5% error rate overall. But this error rate applies to each statistical test we run. So if we conduct an analysis in which we plan on conducting lots of tests of different comparisons, the chance of an error being made increases substantially. Across all the tests performed, that chance will be much higher than our accepted risk level of 5%.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Correcting for multiple comparisons"
+    ]
+  },
+  {
+    "objectID": "block3/multiple-comparisons.html#when-to-correct-for-multiple-comparisons",
+    "href": "block3/multiple-comparisons.html#when-to-correct-for-multiple-comparisons",
+    "title": "Correcting for multiple comparisons",
+    "section": "When to correct for multiple comparisons",
+    "text": "When to correct for multiple comparisons\nWhenever you are using more than one test to draw conclusions. This could be:\n\ntwo linear models\none linear model and one t-test\none linear model and one chi-squared test\n…\n\nIn this scenario, the simplest correction to use is Bonferroni (see below).\n(We see this a lot in Honours dissertations: many tests are run to address several related RQs, but the p-values are not corrected, so the level of risk is higher than our accepted 5%.)",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Correcting for multiple comparisons"
+    ]
+  },
+  {
+    "objectID": "block3/multiple-comparisons.html#how-to-correct-for-multiple-comparisons",
+    "href": "block3/multiple-comparisons.html#how-to-correct-for-multiple-comparisons",
+    "title": "Correcting for multiple comparisons",
+    "section": "How to correct for multiple comparisons",
+    "text": "How to correct for multiple comparisons\n\nWhen testing simple effects: Tukey and Bonferroni\nThink back to our penguins example from the categorical/categorical interactions flash card.\n\nlibrary(palmerpenguins)\n\n# predict body mass based on species, sex, and their interaction\nmdl_cc &lt;- lm(body_mass_g ~ species * sex, data = penguins)\n\n# test the simple effects of species for each sex\npairs(\n  emmeans::emmeans(mdl_cc, ~ species * sex), \n  simple = \"species\"\n)\n\nsex = female:\n contrast           estimate   SE  df t.ratio p.value\n Adelie - Chinstrap     -158 64.2 327  -2.470  0.0377\n Adelie - Gentoo       -1311 54.4 327 -24.090 &lt;0.0001\n Chinstrap - Gentoo    -1153 66.8 327 -17.250 &lt;0.0001\n\nsex = male:\n contrast           estimate   SE  df t.ratio p.value\n Adelie - Chinstrap      105 64.2 327   1.630  0.2357\n Adelie - Gentoo       -1441 53.7 327 -26.850 &lt;0.0001\n Chinstrap - Gentoo    -1546 66.2 327 -23.350 &lt;0.0001\n\nP value adjustment: tukey method for comparing a family of 3 estimates \n\n\nWithin each sex, we are running three statistical tests, and so the \\(p\\)-values of those tests need to be adjusted.\nBy default, pairs() uses the Tukey correction.\n\n\n\n\n\n\nCautionHow does the Tukey correction work?\n\n\n\n\n\n\nTukey’s HSD compares the means of the members of one pair in a pairwise comparison.\nThe difference between group means is represented as a q-statistic.\nThe q-statistic is compared to a critical value from the studentised range distribution to decide whether the difference is significant.\n\nTo see how to calculate this by hand, here’s a YouTube video that walks through the calculation. (The main action is between 3:41–7:42.)\n\n\n\nYou can also tell pairs() to use the Bonferroni correction, which divides the \\(\\alpha\\) level by the number of tests / multiplies the \\(p\\)-value by the number of tests.\n\npairs(\n  emmeans::emmeans(mdl_cc, ~ species * sex), \n  simple = \"species\",\n  adjust = 'bonferroni'\n)\n\nsex = female:\n contrast           estimate   SE  df t.ratio p.value\n Adelie - Chinstrap     -158 64.2 327  -2.470  0.0426\n Adelie - Gentoo       -1311 54.4 327 -24.090 &lt;0.0001\n Chinstrap - Gentoo    -1153 66.8 327 -17.250 &lt;0.0001\n\nsex = male:\n contrast           estimate   SE  df t.ratio p.value\n Adelie - Chinstrap      105 64.2 327   1.630  0.3141\n Adelie - Gentoo       -1441 53.7 327 -26.850 &lt;0.0001\n Chinstrap - Gentoo    -1546 66.2 327 -23.350 &lt;0.0001\n\nP value adjustment: bonferroni method for 3 tests \n\n\nWhen testing simple effects, it’s fine to just use the Tukey correction, because it’s specifically designed for comparing pairs of group means.\n\n\nAny other scenario: Bonferroni\nAs mentioned above, the Bonferroni correction divides the \\(\\alpha\\) level by the number of tests / multiplies the \\(p\\)-value by the number of tests.\nThis means you can apply it yourself to the results of any tests that give you \\(p\\)-values.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Correcting for multiple comparisons"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html",
+    "href": "block3/cat-cat.html",
+    "title": "Categorical/categorical example",
+    "section": "",
+    "text": "RQ: Do differences in body mass between species differ by sex?\nlibrary(palmerpenguins)\nHere we are using the palmer penguins dataset1. The dataset contains a variety of information for a total of 344 adult penguins, including body measurements (bill length (bill_length_mm; measured in mm)/depth (bill_length_mm; measured in mm), flipper length (flipper_length_mm; measured in mm), body mass (body_mass_g; measured in grams)) for male and female (sex) penguins from three species (species; categorised as Adelie, Chinstrap, or Gentoo) across three Antarctic islands (island; categorised as Biscoe, Dream, or Torgersen) from 2007-2009 (year).\nThe variables we’ll use to address the RQ are body_mass_g, species, and sex.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#summarisedescribe-data",
+    "href": "block3/cat-cat.html#summarisedescribe-data",
+    "title": "Categorical/categorical example",
+    "section": "Summarise/describe data",
+    "text": "Summarise/describe data\nWe can summarise the continuous outcome variables, grouped by the two categorical predictor variables, as follows.\n\npenguins |&gt;\n  group_by(species, sex) |&gt;\n  summarise(\n    BodyMass_M  = mean(body_mass_g),\n    BodyMass_SD = sd(body_mass_g),\n  ) |&gt;\n  drop_na() |&gt; # some rows have missing values – comment out this line and see what changes!\n  kableExtra::kable(\n    caption = \"Descriptive statistics for body mass (in g) for different penguin species and different sexes\", \n    digits = 2\n  ) |&gt;\n  kableExtra::kable_styling(full_width = FALSE)\n\n\nDescriptive statistics for body mass (in g) for different penguin species and different sexes\n\n\nspecies\nsex\nBodyMass_M\nBodyMass_SD\n\n\n\n\nAdelie\nfemale\n3369\n269\n\n\nAdelie\nmale\n4043\n347\n\n\nChinstrap\nfemale\n3527\n285\n\n\nChinstrap\nmale\n3939\n362\n\n\nGentoo\nfemale\n4680\n282\n\n\nGentoo\nmale\n5485\n313",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#visualise-data",
+    "href": "block3/cat-cat.html#visualise-data",
+    "title": "Categorical/categorical example",
+    "section": "Visualise data",
+    "text": "Visualise data\nTo plot a continuous outcome based on two categorical predictors, we can use violin plots again to plot the first predictor against the outcome, and distinguish levels of the second predictor using either facets or colour.\nFacetting by species, colouring by sex (try it yourself facetting by sex and colouring by species instead):\n\npenguins |&gt;\n  drop_na() |&gt;  # drop any rows containing NAs\n  ggplot(aes(x = sex, y = body_mass_g, fill = sex, colour = sex)) +\n  geom_violin(alpha = 0.5) +\n  geom_jitter(alpha = 0.5) +\n  stat_summary(fun = mean, geom = 'point', colour = 'black', size = 3) +\n  theme(legend.position = 'none') +\n  facet_wrap(~ species) +\n  labs(\n    y = 'Body mass (in g)',\n    x = 'Sex',\n  )\n\n\n\n\n\n\n\n\nOnly colouring by sex (try it yourself colouring by species instead):\n\npenguins |&gt;\n  drop_na() |&gt;  # drop any rows containing NAs\n  ggplot(aes(x = species, y = body_mass_g, fill = sex, colour = sex)) +\n  geom_violin(alpha = 0.5) +\n  geom_point(\n      alpha = 0.5, \n      position = position_jitterdodge(dodge.width = 0.9)  # align points + violins\n  ) +\n  stat_summary(\n      fun = mean, \n      geom = 'point', \n      colour = 'black', \n      show.legend = F,  # drop from legend\n      size = 3,\n      position = position_dodge(width = 0.9)  # align means + violins\n  ) +\n  labs(\n    y = 'Body mass (in g)',\n    x = 'Penguin species',\n    fill = 'Sex',\n    colour = 'Sex'\n  )",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#set-up-predictors",
+    "href": "block3/cat-cat.html#set-up-predictors",
+    "title": "Categorical/categorical example",
+    "section": "Set up predictors",
+    "text": "Set up predictors\nBefore we specify our model, we must select (and provide justification for this choice) the reference group(s) for our categorical variable(s).\nIn this specific example, there is no natural reference category, nor one that maps to our RQ, so we will go with R’s default coding and have Adelie as our reference group for species, and female for sex.\n\ncontrasts(penguins$species)\n\n          Chinstrap Gentoo\nAdelie            0      0\nChinstrap         1      0\nGentoo            0      1\n\ncontrasts(penguins$sex)\n\n       male\nfemale    0\nmale      1",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#how-many-interaction-terms-will-the-model-contain",
+    "href": "block3/cat-cat.html#how-many-interaction-terms-will-the-model-contain",
+    "title": "Categorical/categorical example",
+    "section": "How many interaction terms will the model contain?",
+    "text": "How many interaction terms will the model contain?\nThe number of interaction terms is given by\n\\[\n(r - 1) \\times (c - 1)\n\\]\n\n\\(r\\) (which stands for “rows”) is the number of levels in the first interacting predictor;\n\\(c\\) (which stands for “columns”) is the number of levels in the second interacting predictor.\n\nTo see why we are talking about “rows” and “columns”, imagine the variables arranged in a table like this:\n\n\n\n\nfemale\nmale\n\n\n\n\nAdelie\n…\n…\n\n\nChinstrap\n…\n…\n\n\nGentoo\n…\n…\n\n\n\n\nSo in our 3x2 data, where \\(r=3\\) and \\(c=2\\), we have\n\\[\n\\begin{align}\n  & (r - 1) \\times (c - 1)\\\\\n  =~& (3 - 1) \\times (2 - 1) \\\\\n  =~& 2 \\times 1 \\\\\n  =~& 2\n\\end{align}\n\\]\ninteraction terms.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#mathematical-model-specification",
+    "href": "block3/cat-cat.html#mathematical-model-specification",
+    "title": "Categorical/categorical example",
+    "section": "Mathematical model specification",
+    "text": "Mathematical model specification\n\\[\n\\begin{align}\n\\text{body\\_mass\\_g} ~=~ & \\beta_0 +\n(\\beta_1 \\cdot \\text{species}_\\text{Chinstrap}) +\n(\\beta_2 \\cdot \\text{species}_\\text{Gentoo}) +\n(\\beta_3 \\cdot \\text{sex}_\\text{male}) ~+  \\\\\n& (\\beta_4 \\cdot \\text{species}_\\text{Chinstrap} \\cdot \\text{sex}_\\text{male}) +\n(\\beta_5 \\cdot \\text{species}_\\text{Gentoo} \\cdot \\text{sex}_\\text{male}) +\n\\epsilon\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\n\\text{body\\_mass\\_g} ~=~ & \\beta_0 + \n(\\beta_1 \\cdot \\text{species}_\\text{Chinstrap}) + \n(\\beta_2 \\cdot \\text{species}_\\text{Gentoo}) + \n(\\beta_3 \\cdot \\text{sex}_\\text{male}) ~+  \\\\\n& (\\beta_4 \\cdot \\text{species}_\\text{Chinstrap} \\cdot \\text{sex}_\\text{male}) +\n(\\beta_5 \\cdot \\text{species}_\\text{Gentoo} \\cdot \\text{sex}_\\text{male}) + \n\\epsilon\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#h0-and-h1",
+    "href": "block3/cat-cat.html#h0-and-h1",
+    "title": "Categorical/categorical example",
+    "section": "H0 and H1",
+    "text": "H0 and H1\nFor most RQs that require interaction models, we’re interested in testing the hypothesis that there’s no difference in how some predictor x is associated with the outcome y for different values of z. In other words, we are interested in testing the null hypothesis that the interaction term is zero.\nFor the model above:\n\\[\n\\begin{align}\nH_0 &: \\text{All } \\beta_j = 0 \\text{ for } j = 4, 5\\\\\nH_1 &: \\text{Any } \\beta_j \\neq 0\\\\\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\nH_0 &: \\text{All } \\beta_j = 0 \\text{ for } j = 4, 5\\\\\nH_1 &: \\text{Any } \\beta_j \\neq 0\\\\\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#fit-the-model",
+    "href": "block3/cat-cat.html#fit-the-model",
+    "title": "Categorical/categorical example",
+    "section": "Fit the model",
+    "text": "Fit the model\n\nmdl_cc &lt;- lm(body_mass_g ~ species * sex, data = penguins)\n\nEach row in the summary() output of the model will correspond to one of the estimated \\(\\beta\\)’s in the equation above.\n\nsummary(mdl_cc)\n\n\nCall:\nlm(formula = body_mass_g ~ species * sex, data = penguins)\n\nResiduals:\n   Min     1Q Median     3Q    Max \n  -827   -214     11    206    861 \n\nCoefficients:\n                         Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)                3368.8       36.2   93.03   &lt;2e-16 ***\nspeciesChinstrap            158.4       64.2    2.47   0.0142 *  \nspeciesGentoo              1310.9       54.4   24.09   &lt;2e-16 ***\nsexmale                     674.7       51.2   13.17   &lt;2e-16 ***\nspeciesChinstrap:sexmale   -262.9       90.8   -2.89   0.0041 ** \nspeciesGentoo:sexmale       130.4       76.4    1.71   0.0889 .  \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 309 on 327 degrees of freedom\n  (11 observations deleted due to missingness)\nMultiple R-squared:  0.855, Adjusted R-squared:  0.852 \nF-statistic:  384 on 5 and 327 DF,  p-value: &lt;2e-16",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#interpret-results",
+    "href": "block3/cat-cat.html#interpret-results",
+    "title": "Categorical/categorical example",
+    "section": "Interpret results",
+    "text": "Interpret results\n\n\\(\\beta_0\\) = (Intercept) = 3368.84\n\nA female Adelie penguin is expected to have a body mass of 3368.84 g.\n\n\n\n\\(\\beta_1\\) = speciesChinstrap = 158.37\n\nA female Chinstrap penguin is estimated to have a body mass 158.37 g greater than a female Adelie penguin. \n\n\n\n\\(\\beta_2\\) = speciesGentoo = 1310.91\n\nA female Gentoo penguin is estimated to have a body mass 1310.91 g greater than a female Adelie penguin. \n\n\n\n\\(\\beta_3\\) = sexmale = 674.66\n\nA male Adelie penguin is estimated to have a body mass 674.66 g greater than a female Adelie penguin. \n\n\n\n\\(\\beta_4\\) = speciesChinstrap:sexmale = -262.89\n\nFor Chinstrap penguins, the difference between male and female penguins is estimated to decrease by 262.9 g compared to the male/female difference for Adelie penguins. \n\n\n\n\\(\\beta_5\\) = speciesGentoo:sexmale = 130.44\n\nFor Gentoo penguins, the difference between male and female penguins is estimated to increase by 130.44 g compared to the male/female difference for Adelie penguins.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#addressing-h0-in-apa-format",
+    "href": "block3/cat-cat.html#addressing-h0-in-apa-format",
+    "title": "Categorical/categorical example",
+    "section": "Addressing H0 in APA format",
+    "text": "Addressing H0 in APA format\n\nconfint(mdl_cc) |&gt;\n  round(2)\n\n                          2.5 % 97.5 %\n(Intercept)              3297.6 3440.1\nspeciesChinstrap           32.0  284.8\nspeciesGentoo            1203.8 1418.0\nsexmale                   573.9  775.4\nspeciesChinstrap:sexmale -441.6  -84.2\nspeciesGentoo:sexmale     -19.9  280.8\n\n\n\nOf the two interaction terms we are testing, only the first one—the adjustment to the effect of sex for Chinstrap penguins—is significantly different from zero (\\(b\\) = –262.9, 95% CI [–441.6, –84.2], \\(p\\) = .004). The other interaction (the adjustment to the effect of sex for Gentoo penguins) is not statistically significant (\\(b\\) = 130.4, 95% CI [–19.9, 280.8], \\(p\\) = 0.09). Nevertheless, because the first interaction term is significant, we can reject H0.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#visualise-the-model",
+    "href": "block3/cat-cat.html#visualise-the-model",
+    "title": "Categorical/categorical example",
+    "section": "Visualise the model",
+    "text": "Visualise the model\nWe can do this using the cat_plot() function from the interactions package.\nIn terms of of specification, it might be useful to look up the helper function (i.e., ?cat_plot). As a quick guide:\n\nmodel =: The name model to be used\n\npred =: The categorical predictor variable that will appear on the x-axis\n\nmodx =: The categorical moderator variable\n\nRemember to give your plot informative titles/labels. You, for example, likely want to give your plot:\n\na clear and concise title (specify main.title =)\n\naxis labels with units or scale included (specify x.label = and y.label =)\n\na legend title (specify legend.main =)\n\n\nlibrary(interactions)\n\nplt_mdl_cc &lt;- cat_plot(\n  model = mdl_cc,\n  pred = species,\n  modx = sex,\n  main.title = \"Body mass across species and sex\",\n  x.label = \"Species\",\n  y.label = \"Body mass (in g)\",\n  legend.main = \"Sex\"\n)\nplt_mdl_cc",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#testing-simple-effects",
+    "href": "block3/cat-cat.html#testing-simple-effects",
+    "title": "Categorical/categorical example",
+    "section": "Testing simple effects",
+    "text": "Testing simple effects\nprobe_interactions() would test simple slopes for continuous predictors, but it doesn’t work quite the same way for categorical predictors, so we need some new machinery. Specifically, we’ll use the emmeans package and its function emmeans().\n\nlibrary(emmeans)\n\nImagine we want to find the simple effects of sex for each species of penguin: that is, how much do males and females differ for Adelie penguins, and for Chinstrap penguins, and for Gentoo penguins, and are each of those differences significantly different from zero?\nYou can run this analysis step by step:\n\n# Use `emmeans()` to get estimated body mass \n# for all combinations of species and sex\nmdl_cc_emm &lt;- emmeans(mdl_cc, ~ species * sex)\n\n## Use `pairs()` to find the simple effects of sex for each species\npairs(mdl_cc_emm, simple = \"sex\")\n\nspecies = Adelie:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -675 51.2 327 -13.170 &lt;0.0001\n\nspecies = Chinstrap:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -412 75.0 327  -5.490 &lt;0.0001\n\nspecies = Gentoo:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -805 56.7 327 -14.190 &lt;0.0001\n\n\nOr you can do the same analysis all in one command:\n\npairs(\n  emmeans(mdl_cc, ~ species * sex), \n  simple = \"sex\"\n)\n\nspecies = Adelie:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -675 51.2 327 -13.170 &lt;0.0001\n\nspecies = Chinstrap:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -412 75.0 327  -5.490 &lt;0.0001\n\nspecies = Gentoo:\n contrast      estimate   SE  df t.ratio p.value\n female - male     -805 56.7 327 -14.190 &lt;0.0001\n\n\nIn this case, the differences between males and females for all penguin species are significantly different from zero.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/cat-cat.html#footnotes",
+    "href": "block3/cat-cat.html#footnotes",
+    "title": "Categorical/categorical example",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nHorst, A. M., Hill, A. P., & Gorman, K. B. (2020). palmerpenguins: Palmer Archipelago (Antarctica) penguin data. R package version 0.1.0. https://allisonhorst.github.io/palmerpenguins/ doi: 10.5281/zenodo.3960218↩︎",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Categorical/categorical example"
+    ]
+  },
+  {
     "objectID": "block2/sum-coding.html",
     "href": "block2/sum-coding.html",
     "title": "Sum coding",
@@ -995,6 +1303,17 @@
     ]
   },
   {
+    "objectID": "block2/bootstrapping.html#conceptual-background",
+    "href": "block2/bootstrapping.html#conceptual-background",
+    "title": "Bootstrapping",
+    "section": "Conceptual background",
+    "text": "Conceptual background\nThe bootstrap method is an alternative non-parametric method of constructing a standard error. Instead of having to rely on calculating the standard error with a formula and potentially applying fancy mathematical corrections, bootstrapping involves mimicking the idea of “repeatedly sampling from the population”. It does so by repeatedly resampling with replacement from our original sample.\nWhat this means is that we don’t have to rely on any assumptions about our model residuals, because we actually generate an actual distribution that we can take as an approximation of our sampling distribution, meaning that we can actually look at where 95% of the distribution falls, without having to rely on any summing of squared deviations.\nNote, the bootstrap may provide us with an alternative way of conducting inference, but our model may still be mis-specified. It is also very important to remember that bootstrapping is entirely reliant on utilising our original sample to pretend that it is a population (and mimic sampling from that population). If our original sample is not representative of the population that we’re interested in, bootstrapping doesn’t help us at all.\nThe bootstrap is a general approach to assessing whether the sample results are statistically significant or not, and allows us to draw inferences to the population from a regression model. This method is assumption-free and does not rely on conditions such as normality of the residuals.\nIt is based on sampling repeatedly with replacement (to avoid always getting the original sample exactly) from the data at hand, and then computing the regression coefficients from each re-sample. We will equivalently use the word “bootstrap sample” or “resample” (for sample with replacement).",
+    "crumbs": [
+      "Block 2: Extending LM",
+      "Bootstrapping"
+    ]
+  },
+  {
     "objectID": "block2/bootstrapping.html#terminology",
     "href": "block2/bootstrapping.html#terminology",
     "title": "Bootstrapping",
@@ -1010,7 +1329,18 @@
     "href": "block2/bootstrapping.html#in-r",
     "title": "Bootstrapping",
     "section": "In R",
-    "text": "In R\nFollow these steps:\n\n1: Load the car package.\n2: Use the Boot() function (do not forget the uppercase B!) which takes as arguments:\n\nthe fitted model\nR, saying how many bootstrap samples to compute. By default R = 999 but this could be any number. To experiment we recommend 1000; when you want to produce results for reports or dissertations or journal papers, it is typical to go with 10,000 or more.\n\n3: Run the code. Note that if you had any NAs in your data, the Boot() function will not be happy. To remove NAs from your data, you could for example use na.omit.\n4: Look at the summary() of the bootstrap results. When doing so the output will show, for each regression coefficient, the value in the original sample in the column original, and in the bootSE column, the estimate of the variability of the coefficient from bootstrap sample to bootstrap sample. The bootSE provides us the bootstrap standard error, or bootstrap SE in short. We can use this to answer the key question of how accurate our estimate is.\n5: Compute confidence intervals via the confint() function. If you use 95% confidence intervals, by also specifying the type = \"perc\" argument, R will return the values that comprise 95% of all values in between them, i.e. the value with 2.5% of observations below it and the value with 2.5% of observations above it and 97.5% of observations below it. If the 95% CI contains 0, you fail to reject H0; if the 95% CI does not contain 0, then you can reject H0.\n6: Provide interpretation in the context of your research question and report results in APA format. (Note: the actual estimates are those from our original model, it is just the bounds of the interval that bootstrapping is providing us with).\n\n\nrecalldata &lt;- read_csv('https://uoepsy.github.io/data/recalldata.csv')\n\n# specify model\nrecall_mdl &lt;- lm(recall_accuracy ~ recall_confidence + age, data = recalldata)\n\n#step 1: load car package\nlibrary(car)\n\n#step 2/3: bootstrap model (asking to resample 1000 times, i.e., getting a distribution of 1000 values for the coefficients)\nbootmymodel &lt;- Boot(recall_mdl, R = 1000)\n\n#step 4: check summary\nsummary(bootmymodel)\n\n\nNumber of bootstrap replications R = 1000 \n                  original bootBias bootSE bootMed\n(Intercept)         36.160 -2.93245 16.190  36.347\nrecall_confidence    0.896  0.04796  0.263   0.931\nage                 -0.339  0.00295  0.121  -0.333\n\n#step 5: confidence intervals (by default 95%)\nconfint(bootmymodel, type = \"perc\")\n\nBootstrap percent confidence intervals\n\n                   2.5 % 97.5 %\n(Intercept)        1.638 59.813\nrecall_confidence  0.495  1.508\nage               -0.595 -0.109\n\n\n\nAll of these 95% CIs do not contain zero, so for each coefficient, we can reject the H0 that the estimate is equal to zero.",
+    "text": "In R\nFollow these steps:\n\n1: Load the car package.\n2: Use the Boot() function (do not forget the uppercase B!) which takes as arguments:\n\nthe fitted model\nR, saying how many bootstrap samples to compute. By default R = 999 but this could be any number. To experiment we recommend 1000; when you want to produce results for reports or dissertations or journal papers, it is typical to go with 10,000 or more.\n\n3: Run the code. Note that if you had any NAs in your data, the Boot() function will not be happy. To remove NAs from your data, you could for example use na.omit.\n4: Look at the summary() of the bootstrap results. When doing so the output will show, for each regression coefficient, the value in the original sample in the column original, and in the bootSE column, the estimate of the variability of the coefficient from bootstrap sample to bootstrap sample. The bootSE provides us the bootstrap standard error, or bootstrap SE in short. We can use this to answer the key question of how accurate our estimate is.\n5: Compute confidence intervals via the confint() function. If you use 95% confidence intervals, by also specifying the type = \"perc\" argument, R will return the values that comprise 95% of all values in between them, i.e. the value with 2.5% of observations below it and the value with 2.5% of observations above it and 97.5% of observations below it. If the 95% CI contains 0, you fail to reject H0; if the 95% CI does not contain 0, then you can reject H0.\n6: Provide interpretation in the context of your research question and report results in APA format. (Note: the actual estimates are those from our original model, it is just the bounds of the interval that bootstrapping is providing us with).\n\n\nrecalldata &lt;- read_csv('https://uoepsy.github.io/data/recalldata.csv')\n\n# specify model\nrecall_mdl &lt;- lm(recall_accuracy ~ recall_confidence + age, data = recalldata)\n\n#step 1: load car package\nlibrary(car)\n\n#step 2/3: bootstrap model (asking to resample 1000 times, i.e., getting a distribution of 1000 values for the coefficients)\nbootmymodel &lt;- Boot(recall_mdl, R = 1000)\n\n#step 4: check summary\nsummary(bootmymodel)\n\n\nNumber of bootstrap replications R = 1000 \n                  original bootBias bootSE bootMed\n(Intercept)         36.160  -4.1295 15.740  33.690\nrecall_confidence    0.896   0.0596  0.258   0.942\nage                 -0.339   0.0100  0.123  -0.319\n\n#step 5: confidence intervals (by default 95%)\nconfint(bootmymodel, type = \"perc\")\n\nBootstrap percent confidence intervals\n\n                   2.5 %  97.5 %\n(Intercept)        2.378 58.6100\nrecall_confidence  0.494  1.4695\nage               -0.607 -0.0968\n\n\n\nAll of these 95% CIs do not contain zero, so for each coefficient, we can reject the H0 that the estimate is equal to zero.",
+    "crumbs": [
+      "Block 2: Extending LM",
+      "Bootstrapping"
+    ]
+  },
+  {
+    "objectID": "block2/bootstrapping.html#what-becomes-impossible-with-bootstrapped-models",
+    "href": "block2/bootstrapping.html#what-becomes-impossible-with-bootstrapped-models",
+    "title": "Bootstrapping",
+    "section": "What becomes impossible with bootstrapped models",
+    "text": "What becomes impossible with bootstrapped models\nMany of the “Phase 3” (after model fitting) analysis steps are not possible with bootstrapped models—at least not with the machinery you’ve gotten to know in DAPR2.\nThis is usually because those analysis steps rely on the original model’s estimates of variability and/or have not been coded to be compatible with how data is stored within bootstrapped models.\nFor example:\n\nYou cannot check Cook’s Distance for observations in a bootstrapped model.\nYou cannot compute VIF or GVIF values for predictors in a bootstrapped model.\nYou cannot generate or plot model-fitted values from a bootstrapped model.\n\nIf you are ever in a scenario where you want to calculate these things but cannot, it’s sufficient to say that because you’ve bootstrapped your model estimates, these things are not possible. (Some may technically be possible, but that’s outside the scope of this course.)",
     "crumbs": [
       "Block 2: Extending LM",
       "Bootstrapping"
@@ -1088,17 +1418,6 @@
     "title": "Sensitivity analysis",
     "section": "Example",
     "text": "Example\nHere’s the simulated dataset from the Influential observations flash card, in which the observation in row 46 has a much higher Cook’s Distance than the rest.\n\nmdl &lt;- lm(y ~ x, data = df)\nplot(mdl, which = 4)\n\n\n\n\n\n\n\n\n\nTo do the sensitivity analysis, we must remove observation 46 from the dataset and fit the same model again on that new, smaller dataset. There are two equivalent ways you can do this.\nA two-step process: first create a new df with that row removed, then re-fit the model:\n\n# remove the content of row 46\ndf_no46 &lt;- df[-46,]\n\n# fit a model with the same formula on the new, reduced dataset\nmdl_no46 &lt;- lm(y ~ x, data = df_no46)\n\nA one-liner: remove that row within your call to lm():\n\nmdl_no46 &lt;- lm(y ~ x, data = df[-46,])\n\n\nRegardless of how you get the new reduced model, the next step is to compare the coefficients and the pattern of statistical significance in the two models.\n\n\nOriginal model, including observation 46:\n\nsummary(mdl)\n\n\nCall:\nlm(formula = y ~ x, data = df)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-21.283  -2.289  -0.429   4.356  14.292 \n\nCoefficients:\n            Estimate Std. Error t value Pr(&gt;|t|)\n(Intercept)   1.3455     1.6656    0.81     0.42\nx             0.0636     0.0568    1.12     0.27\n\nResidual standard error: 5.8 on 48 degrees of freedom\nMultiple R-squared:  0.0254,    Adjusted R-squared:  0.0051 \nF-statistic: 1.25 on 1 and 48 DF,  p-value: 0.269\n\n\n\n\n\nReduced model, not including observation 46:\n\nsummary(mdl_no46)\n\n\nCall:\nlm(formula = y ~ x, data = df[-46, ])\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-11.150  -2.569  -0.604   4.068  13.059 \n\nCoefficients:\n            Estimate Std. Error t value Pr(&gt;|t|)  \n(Intercept)   0.6614     1.4181    0.47    0.643  \nx             0.1082     0.0491    2.20    0.033 *\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 4.91 on 47 degrees of freedom\nMultiple R-squared:  0.0935,    Adjusted R-squared:  0.0742 \nF-statistic: 4.85 on 1 and 47 DF,  p-value: 0.0326\n\n\n\n\n\nThis is a rare and fun outcome!\nA predictor that was not significant in the original model has now become significant in the reduced model. (More often the change goes in the opposite direction: a significant result becomes non-significant.)\nIf there were no difference between the conclusions you’d draw from the two models, you’d report that:\n\nYou did a sensitivity analysis to check on a potentially influential data point.\nYou found that removing it did not change the signs of the coefficients nor the pattern of significance.\n\nSince there is a difference between the conclusions you’d draw from the two models, you’d report that:\n\nYou did a sensitivity analysis to check on a potentially influential data point.\nAfter removing it, the slope of x changed from 0.06 to 0.11 and became significantly different from 0 (p = .033).\n\n\nThe decision of which model to use to draw conclusions from is not always clear-cut. You must use your researcher judgement and ask yourself: do you believe that that influential data point is a legitimate sample from the population you’re interested in studying?\nIf something about that observation tells you that it doesn’t seem to come from your population of interest, then you are justified in removing it and focusing your interpretation on the updated model.\nIf you believe that it does still come from your population of interest, then the discussion becomes more interesting: you can talk about both models and speculate about why you think that particular observation has such an impact. In this case, we recommend a cautious and conservative interpretation, since your conclusions have still changed from one model to another, so you should be much more tentative in any conclusions you draw.",
-    "crumbs": [
-      "Block 2: Extending LM",
-      "Sensitivity analysis"
-    ]
-  },
-  {
-    "objectID": "block2/sensitivity-analysis.html#what-if-i-see-lots-of-very-influential-values",
-    "href": "block2/sensitivity-analysis.html#what-if-i-see-lots-of-very-influential-values",
-    "title": "Sensitivity analysis",
-    "section": "What if I see lots of very influential values?",
-    "text": "What if I see lots of very influential values?\nMy advice: do a sensitivity analysis that drops only the observation with the greatest Cook’s Distance. If it makes no impact on your conclusions, then probably the other values which have lower Cook’s Distance scores will also have no impact on your conclusions.\nIf it does impact your conclusions, then you must report this as part of your description of your analysis. You should also move on to drop each additional high-influence case point, removing one row from your dataset each time, until your conclusions stop changing. Every step of this process must be described in a report.",
     "crumbs": [
       "Block 2: Extending LM",
       "Sensitivity analysis"
@@ -1215,6 +1534,215 @@
     ]
   },
   {
+    "objectID": "block3/mean-centre.html",
+    "href": "block3/mean-centre.html",
+    "title": "Mean-centering predictors",
+    "section": "",
+    "text": "Mean-centering a variable is a transformation that shifts the variable so that whatever its mean used to be is now equal to zero. In other words, the variable is now centered on its mean.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Mean-centering predictors"
+    ]
+  },
+  {
+    "objectID": "block3/mean-centre.html#how-to-mean-centre",
+    "href": "block3/mean-centre.html#how-to-mean-centre",
+    "title": "Mean-centering predictors",
+    "section": "How to mean-centre",
+    "text": "How to mean-centre\nTo illustrate, here’s some data from the built-in iris dataset, comparing flowers’ sepal length to their sepal width:\n\niris |&gt;\n  ggplot(aes(x = Sepal.Length, y = Sepal.Width)) +\n  geom_point()\n\n\n\n\n\n\n\n\nLet’s imagine we want to mean-centre Sepal.Length.\nTo do so, we subtract the mean sepal length from every observation.\n\niris &lt;- iris |&gt;\n  mutate(\n    Sepal.Length_c = Sepal.Length - mean(Sepal.Length)\n  )\n\nSense check that the mean of the new variable is indeed equal to zero:\n\nmean(iris$Sepal.Length_c)\n\n[1] -4.32e-16\n\n\nFor computational reasons, this check often produces a really really small decimal number. So it’s more useful to round it to the nearest integer and make sure that that value is zero.\n\nmean(iris$Sepal.Length_c) |&gt; round()\n\n[1] 0\n\n\nTo illustrate, here’s a plot of the two versions of this variable side by side. In this plot, you can see the zero point of each version of the variable (the vertical red line).\nMean-centering causes the data to be shifted to the left, to become centered on the mean of zero. Below-average values are now negative, and above-average values are now positive.\n\n\nCode\np_asis &lt;- iris |&gt;\n  ggplot(aes(x = Sepal.Length, y = Sepal.Width)) +\n  geom_point() +\n  xlim(-2, 8) +\n  geom_vline(xintercept = 0, colour = 'red') +\n  ggtitle('Not mean-centred')\n\np_mc &lt;- iris |&gt;\n  ggplot(aes(x = Sepal.Length_c, y = Sepal.Width)) +\n  geom_point() +\n  xlim(-2, 8) +\n  geom_vline(xintercept = 0, colour = 'red') +\n  ggtitle('Mean-centered')\n\np_asis + p_mc",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Mean-centering predictors"
+    ]
+  },
+  {
+    "objectID": "block3/mean-centre.html#why-mean-centre-a-predictor",
+    "href": "block3/mean-centre.html#why-mean-centre-a-predictor",
+    "title": "Mean-centering predictors",
+    "section": "Why mean-centre a predictor?",
+    "text": "Why mean-centre a predictor?\n\nWhen the zero point of a variable is nonsensical and/or impossible.\n\nExamples: height, shoe size\n\nWhen zero is a possible value for the variable, but the data contain no observations where the value of the predictor equals zero (because then all the interpretations of the other coefficients that set the given predictor to zero are more unintuitive)\n\nExamples: Sepal.Length above, or (in many studies) age",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Mean-centering predictors"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html",
+    "href": "block3/num-cat.html",
+    "title": "Numeric/categorical example",
+    "section": "",
+    "text": "RQ: Does the association between body mass and flipper length differ between species of penguin?\nlibrary(palmerpenguins)\nHere we are using the palmer penguins dataset1. The dataset contains a variety of information for a total of 344 adult penguins, including body measurements (bill length (bill_length_mm; measured in mm)/depth (bill_length_mm; measured in mm), flipper length (flipper_length_mm; measured in mm), body mass (body_mass_g; measured in grams)) for male and female (sex) penguins from three species (species; categorised as Adelie, Chinstrap, or Gentoo) across three Antarctic islands (island; categorised as Biscoe, Dream, or Torgersen) from 2007-2009 (year).\nThe variables that are relevant to us are body_mass_g, flipper_length_mm, and species.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#summarisedescribe-data",
+    "href": "block3/num-cat.html#summarisedescribe-data",
+    "title": "Numeric/categorical example",
+    "section": "Summarise/describe data",
+    "text": "Summarise/describe data\nWe can summarise the two continuous variables, grouped by the one categorical variable, as follows.\n\npenguins |&gt;\n    group_by(species) |&gt;\n    summarise(\n        BodyMass_M = mean(body_mass_g, na.rm = T),\n        BodyMass_SD = sd(body_mass_g, na.rm = T),\n        FlipperLength_M = mean(flipper_length_mm, na.rm = T),\n        FlipperLength_SD = sd(flipper_length_mm, na.rm = T)\n    ) |&gt;\n    kableExtra::kable(\n        caption = \"Descriptive statistics for body mass and flipper length in each penguin species\",\n        digits = 2\n    ) |&gt;\n    kableExtra::kable_styling(full_width = FALSE)\n\n\nDescriptive statistics for body mass and flipper length in each penguin species\n\n\nspecies\nBodyMass_M\nBodyMass_SD\nFlipperLength_M\nFlipperLength_SD\n\n\n\n\nAdelie\n3701\n459\n190\n6.54\n\n\nChinstrap\n3733\n384\n196\n7.13\n\n\nGentoo\n5076\n504\n217\n6.48",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#visualise-data",
+    "href": "block3/num-cat.html#visualise-data",
+    "title": "Numeric/categorical example",
+    "section": "Visualise data",
+    "text": "Visualise data\nThere are several options for visualising a continuous outcome variable with one continuous and one categorical predictor.\nWe can make a scatterplot for the two continuous variables, adding colour to distinguish the levels of each categorical variable, which will by default generate lines of best fit for each level separately.\n\npenguins |&gt;\n  ggplot(aes(x = flipper_length_mm, y = body_mass_g, colour = species)) +\n  geom_point() +\n  geom_smooth(method = \"lm\", se = FALSE) + \n  labs(x = \"Flipper Length (in mm)\", y = \"Body Mass (in g)\")\n\n\n\n\n\n\n\n\nWe can also distinguish the three species using facetting instead of (or in addition to) colour.\n\npenguins |&gt;\n  ggplot(aes(x = flipper_length_mm, y = body_mass_g)) +\n  geom_point() +\n  facet_wrap(~species) + \n  geom_smooth(method = \"lm\", se = FALSE) + \n  labs(x = \"Flipper Length (in mm)\", y = \"Body Mass (in g)\")",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#set-up-predictors",
+    "href": "block3/num-cat.html#set-up-predictors",
+    "title": "Numeric/categorical example",
+    "section": "Set up predictors",
+    "text": "Set up predictors\nBefore we specify our model, we must select (and provide justification for this choice) the reference group(s) for our categorical variable(s). In this specific example, there is no natural reference category, nor one that maps to our RQ, so we will go with R’s default coding and have Adelie as our reference group for species.\n\ncontrasts(penguins$species)\n\n          Chinstrap Gentoo\nAdelie            0      0\nChinstrap         1      0\nGentoo            0      1\n\n\nThe contrast matrix shows we’ll have two dummy variables, one for Chinstrap and one for Gentoo.\nNext, flipper length. We could use the flipper length variable as-is, since the millimetres scale is meaningful. However, no penguins in our dataset had a flipper length of zero mm, so it might be more intuitive to mean-centre flipper_length_mm so that zero instead represents the average flipper length.\n\npenguins &lt;- penguins |&gt;\n  mutate(\n    flipper_length_mm_c = flipper_length_mm - mean(flipper_length_mm, na.rm = T)\n  )\n\nmean(penguins$flipper_length_mm_c, na.rm=T) |&gt; round()\n\n[1] 0",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#mathematical-model-specification",
+    "href": "block3/num-cat.html#mathematical-model-specification",
+    "title": "Numeric/categorical example",
+    "section": "Mathematical model specification",
+    "text": "Mathematical model specification\n\\[\n\\begin{align}\n\\text{body\\_mass} ~=~ & \\beta_0 + (\\beta_1 \\cdot \\text{flipper\\_length\\_c}) +\n(\\beta_2 \\cdot \\text{species}_\\text{Chinstrap}) +\n(\\beta_3 \\cdot \\text{species}_\\text{Gentoo}) ~+ \\\\\n& (\\beta_4 \\cdot \\text{flipper\\_length\\_c} \\cdot \\text{species}_\\text{Chinstrap}) ~+ \\\\\n& (\\beta_5 \\cdot \\text{flipper\\_length\\_c} \\cdot \\text{species}_\\text{Gentoo}) + \\epsilon \\\\\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\n\\text{body\\_mass} ~=~ & \\beta_0 + (\\beta_1 \\cdot \\text{flipper\\_length\\_c}) + \n(\\beta_2 \\cdot \\text{species}_\\text{Chinstrap}) + \n(\\beta_3 \\cdot \\text{species}_\\text{Gentoo}) ~+ \\\\\n& (\\beta_4 \\cdot \\text{flipper\\_length\\_c} \\cdot \\text{species}_\\text{Chinstrap}) ~+ \\\\\n& (\\beta_5 \\cdot \\text{flipper\\_length\\_c} \\cdot \\text{species}_\\text{Gentoo}) + \\epsilon \\\\\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#h0-and-h1",
+    "href": "block3/num-cat.html#h0-and-h1",
+    "title": "Numeric/categorical example",
+    "section": "H0 and H1",
+    "text": "H0 and H1\nFor most RQs that require interaction models, we’re interested in testing the hypothesis that there’s no difference in how some predictor x is associated with the outcome y for different values of z. In other words, we are interested in testing the null hypothesis that the interaction term is zero.\nFor the model above:\n\\[\n\\begin{align}\nH_0 &: \\text{All } \\beta_j = 0 \\text{ for } j = 4, 5\\\\\nH_1 &: \\text{Any } \\beta_j \\neq 0\\\\\n\\end{align}\n\\]\nWrite:\n$$\n\\begin{align}\nH_0 &: \\text{All } \\beta_j = 0 \\text{ for } j = 4, 5\\\\\nH_1 &: \\text{Any } \\beta_j \\neq 0\\\\\n\\end{align}\n$$",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#fit-the-model",
+    "href": "block3/num-cat.html#fit-the-model",
+    "title": "Numeric/categorical example",
+    "section": "Fit the model",
+    "text": "Fit the model\n\nmdl_nc &lt;- lm(body_mass_g ~ flipper_length_mm_c * species, data = penguins)\n\nEach row in the summary() output of the model will correspond to one of the estimated \\(\\beta\\)’s in the equation above.\n\nsummary(mdl_nc)\n\n\nCall:\nlm(formula = body_mass_g ~ flipper_length_mm_c * species, data = penguins)\n\nResiduals:\n   Min     1Q Median     3Q    Max \n-911.2 -251.9  -31.8  197.8 1144.8 \n\nCoefficients:\n                                     Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)                           4060.55      59.01   68.81  &lt; 2e-16 ***\nflipper_length_mm_c                     32.83       4.63    7.10  7.7e-12 ***\nspeciesChinstrap                      -151.42      80.91   -1.87   0.0621 .  \nspeciesGentoo                          126.66     108.10    1.17   0.2422    \nflipper_length_mm_c:speciesChinstrap     1.74       7.86    0.22   0.8247    \nflipper_length_mm_c:speciesGentoo       21.79       6.94    3.14   0.0018 ** \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 371 on 336 degrees of freedom\n  (2 observations deleted due to missingness)\nMultiple R-squared:  0.79,  Adjusted R-squared:  0.786 \nF-statistic:  252 on 5 and 336 DF,  p-value: &lt;2e-16",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#interpret-results",
+    "href": "block3/num-cat.html#interpret-results",
+    "title": "Numeric/categorical example",
+    "section": "Interpret results",
+    "text": "Interpret results\n\n\\(\\beta_0\\) = (Intercept) = 4060.55\n\nAn Adelie penguin with an average flipper length was expected to have a body mass of 4060.55 g.\n\n\n\n\\(\\beta_1\\) = flipper_length_mm_c = 32.83\n\nFor an Adelie penguin, every 1 additional mm in flipper length was associated with a 32.83 g increase in their body mass. \n\n\n\n\\(\\beta_2\\) = speciesChinstrap = -151.42\n\nA Chinstrap penguin with an average flipper length is estimated to have a body mass 151.42 g lighter than an Adelie penguin with the same flipper length. \n\n\n\n\\(\\beta_3\\) = speciesGentoo = 126.66\n\nA Gentoo penguin with an average flipper length is estimated to have a body mass 126.66g heavier than an Adelie penguin with the same flipper length. \n\n\n\n\\(\\beta_4\\) = flipper_length_mm_c:speciesChinstrap = 1.74\n\nFor a Chinstrap penguin, every additional 1 mm in flipper length is associated with an additional 1.74 g increase to their body mass, compared to Adelie penguins. \n\n\n\n\\(\\beta_5\\) = flipper_length_mm_c:speciesGentoo = 21.79\n\nFor a Gentoo penguin, every additional 1 mm in flipper length is associated with an additional 21.79 g increase to their body mass, compared to Adelie penguins.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#addressing-h0-in-apa-format",
+    "href": "block3/num-cat.html#addressing-h0-in-apa-format",
+    "title": "Numeric/categorical example",
+    "section": "Addressing H0 in APA format",
+    "text": "Addressing H0 in APA format\n\nconfint(mdl_nc) |&gt;\n  round(2)\n\n                                       2.5 %  97.5 %\n(Intercept)                          3944.47 4176.62\nflipper_length_mm_c                    23.73   41.93\nspeciesChinstrap                     -310.58    7.73\nspeciesGentoo                         -85.98  339.31\nflipper_length_mm_c:speciesChinstrap  -13.71   17.19\nflipper_length_mm_c:speciesGentoo       8.14   35.44\n\n\n\nThe first interaction term, the adjustment to the effect of mean-centered flipper length for Chinstrap penguins, is not significantly different from zero (\\(b\\) = 1.74, 95% CI [–13.71, 17.19], \\(p\\) = .825). However, the second interaction term—the adjustment to the effect of mean-centered flipper length for Gentoo penguins—is significantly different from zero (\\(b\\) = 21.79, 95% CI [8.14, 35.44], \\(p\\) = .002). We can therefore reject the H0.",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#visualise-the-model",
+    "href": "block3/num-cat.html#visualise-the-model",
+    "title": "Numeric/categorical example",
+    "section": "Visualise the model",
+    "text": "Visualise the model\nWe can do this using the probe_interaction() function from the interactions package.\nIn terms of of specification, it might be useful to look up the helper function (i.e., ?probe_interaction). As a quick guide:\n\nmodel =: The name model to be used\n\npred =: The continuous predictor variable that will appear on the x-axis\n\nmodx =: The categorical moderator variable\n\ninterval =: If we say TRUE, then confidence/prediction intervals will be plotted around the line\n\nRemember to give your plot informative titles/labels. You, for example, likely want to give your plot:\n\na clear and concise title (specify main.title =)\n\naxis labels with units or scale included (specify x.label = and y.label =)\n\na legend title (specify legend.main =)\n\n\nlibrary(interactions)\n\nprobe_mdl_nc &lt;- probe_interaction(\n  model = mdl_nc,\n  pred = flipper_length_mm_c,\n  modx = species,\n  interval = T,\n  main.title = \"Predicted body mass across flipper length by species\",\n  x.label = \"Flipper Length (in mm; mean-centered)\",\n  y.label = \"Body mass (in g)\",\n  legend.main = \"Penguin species\"\n)\nprobe_mdl_nc$interactplot\n\n\n\n\n\n\n\n\nAlternatively, we can directly use the interact_plot() function and simply write\n\nplot_mdl_nc &lt;- interact_plot(\n  model = mdl_nc,\n  pred = flipper_length_mm_c,\n  modx = species,\n  interval = T,\n  main.title = \"Predicted body mass across flipper length by species\",\n  x.label = \"Flipper Length (in mm; mean-centered)\",\n  y.label = \"Body mass (in g)\",\n  legend.main = \"Penguin species\"\n)\nplot_mdl_nc",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/num-cat.html#footnotes",
+    "href": "block3/num-cat.html#footnotes",
+    "title": "Numeric/categorical example",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nHorst, A. M., Hill, A. P., & Gorman, K. B. (2020). palmerpenguins: Palmer Archipelago (Antarctica) penguin data. R package version 0.1.0. https://allisonhorst.github.io/palmerpenguins/ doi: 10.5281/zenodo.3960218↩︎",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Numeric/categorical example"
+    ]
+  },
+  {
+    "objectID": "block3/overview-ixn.html",
+    "href": "block3/overview-ixn.html",
+    "title": "Interaction models overview",
+    "section": "",
+    "text": "Interaction models allow us to model a scenario when the association between one predictor \\(x\\) and the outcome \\(y\\) is different, depending on the level of another predictor \\(z\\). Mathematically, this works by adding another predictor to the model that is the product (in other words, the result of multiplying) those two predictors.\n\n\n\n\n\n\nCautionWhy multiplication?\n\n\n\n\n\nIn a multiple regression model without the interaction, the effect of x on y is just \\(\\beta_1\\), a single constant number.\n\\[\ny = \\beta_0 + (\\underbrace{\\beta_1}_{\\text{effect of } x} \\cdot x) + (\\beta_2 \\cdot z) + \\epsilon\n\\]\nBut if the effect of x depends on z, then the effect isn’t just a single constant number. It’s more like “some number plus some amount of z”.\nTo represent “some amount of z”, we can write \\(\\beta_3 \\cdot z\\) and add it on to \\(\\beta_1\\), the effect of x.\n\\[\ny = \\beta_0 + (\\underbrace{(\\overbrace{\\beta_1}^{\\text{some number}} + \\overbrace{\\beta_3 \\cdot z}^{\\text{some amount of } z})}_{\\text{effect of } x} \\cdot x) + (\\beta_2 \\cdot z) + \\epsilon\n\\]\nAnd if you expand this expression by multiplying both \\(\\beta_1\\) and \\(\\beta_3 \\cdot z\\) by \\(x\\), you get the final linear expression we use for this model:\n\\[\ny = \\beta_0 + (\\beta_1 \\cdot x) + (\\beta_2 \\cdot z) + (\\beta_3 \\cdot x \\cdot z) + \\epsilon\n\\]",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Interaction models overview"
+    ]
+  },
+  {
+    "objectID": "block3/overview-ixn.html#what-do-interactions-do",
+    "href": "block3/overview-ixn.html#what-do-interactions-do",
+    "title": "Interaction models overview",
+    "section": "",
+    "text": "Interaction models allow us to model a scenario when the association between one predictor \\(x\\) and the outcome \\(y\\) is different, depending on the level of another predictor \\(z\\). Mathematically, this works by adding another predictor to the model that is the product (in other words, the result of multiplying) those two predictors.\n\n\n\n\n\n\nCautionWhy multiplication?\n\n\n\n\n\nIn a multiple regression model without the interaction, the effect of x on y is just \\(\\beta_1\\), a single constant number.\n\\[\ny = \\beta_0 + (\\underbrace{\\beta_1}_{\\text{effect of } x} \\cdot x) + (\\beta_2 \\cdot z) + \\epsilon\n\\]\nBut if the effect of x depends on z, then the effect isn’t just a single constant number. It’s more like “some number plus some amount of z”.\nTo represent “some amount of z”, we can write \\(\\beta_3 \\cdot z\\) and add it on to \\(\\beta_1\\), the effect of x.\n\\[\ny = \\beta_0 + (\\underbrace{(\\overbrace{\\beta_1}^{\\text{some number}} + \\overbrace{\\beta_3 \\cdot z}^{\\text{some amount of } z})}_{\\text{effect of } x} \\cdot x) + (\\beta_2 \\cdot z) + \\epsilon\n\\]\nAnd if you expand this expression by multiplying both \\(\\beta_1\\) and \\(\\beta_3 \\cdot z\\) by \\(x\\), you get the final linear expression we use for this model:\n\\[\ny = \\beta_0 + (\\beta_1 \\cdot x) + (\\beta_2 \\cdot z) + (\\beta_3 \\cdot x \\cdot z) + \\epsilon\n\\]",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Interaction models overview"
+    ]
+  },
+  {
+    "objectID": "block3/overview-ixn.html#mathematical-model-formulation",
+    "href": "block3/overview-ixn.html#mathematical-model-formulation",
+    "title": "Interaction models overview",
+    "section": "Mathematical model formulation",
+    "text": "Mathematical model formulation\n\\[\ny = \\beta_0 +\n(\\beta_1 \\cdot x) +\n(\\beta_2 \\cdot z) +\n(\\beta_3 \\cdot x \\cdot z) +\n\\epsilon\n\\]\nWrite:\n$$\ny = \\beta_0 + \n(\\beta_1 \\cdot x) + \n(\\beta_2 \\cdot z) + \n(\\beta_3 \\cdot x \\cdot z) + \n\\epsilon\n$$\nFor your analyses, interaction models should always include the two predictors individually as well as their interaction.\n\n“Except in special circumstances, a model including a product term for interaction between two explanatory variables should also include terms with each of the explanatory variables individually, even though their coefficients may not be significantly different from zero. Following this rule avoids the logical inconsistency of saying that the effect of \\(X_1\\) depends on the level of \\(X_2\\) but that there is no effect of \\(X_1\\).” (Ramsey, 2012)",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Interaction models overview"
+    ]
+  },
+  {
+    "objectID": "block3/overview-ixn.html#in-r",
+    "href": "block3/overview-ixn.html#in-r",
+    "title": "Interaction models overview",
+    "section": "In R",
+    "text": "In R\nWe usually write:\n\nmodel_name &lt;- lm(y ~ x * z, data = data_name)\n\nwhere x * z is a shorthand for x + z + x:z, which we could also write in full:\n\nmodel_name &lt;- lm(y ~ x + z + x:z, data = data_name)",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Interaction models overview"
+    ]
+  },
+  {
+    "objectID": "block3/overview-ixn.html#interpreting-coefficients",
+    "href": "block3/overview-ixn.html#interpreting-coefficients",
+    "title": "Interaction models overview",
+    "section": "Interpreting coefficients",
+    "text": "Interpreting coefficients\nThe interaction model illustrated above will have four coefficients: (Intercept), x, z, and x:z.\n\n(Intercept)\nThe intercept has the same interpretation as always: the estimated mean outcome when all predictors are equal to zero.\n\n\nx and z (slopes = conditional effects)\nFor each slope parameter in an interaction model, we estimate its association with the outcome specifically when the other interacting predictor is equal to zero.\nThis means we can no longer talk about the “effect of x holding z constant, like we would if it were just a multiple regression model. Instead we must talk about x as a conditional effect: its interpretation is conditional on (dependent on, contingent on) z being at a specific value, namely zero.\nSo when we fit the model\n\\[\ny = \\beta_0 +\n(\\beta_1 \\cdot x) +\n(\\beta_2 \\cdot z) +\n(\\beta_3 \\cdot x \\cdot z) +\n\\epsilon\n\\]\n\nthe \\(\\beta_1\\) is the conditional effect of \\(x\\) on \\(y\\) when \\(z = 0\\)\n\nthe \\(\\beta_2\\) is the conditional effect of \\(z\\) on \\(y\\) when \\(x = 0\\)\n\n\n\n\n\n\n\nCautionAren’t all parameter estimates “conditional” on something?\n\n\n\n\n\nYes, technically speaking, all parameter estimates in multiple regression are “conditional” in the sense that they are dependent upon the inclusion of other variables in the model.\nFor instance, in the multiple regression model \\(y = \\beta_0 + \\beta_1 \\cdot x_1 + \\beta_2 \\cdot x_2 + \\epsilon\\), the coefficient \\(\\hat \\beta_1\\) is conditional upon holding \\(x_2\\) constant. But we are only going to use the term “conditional effects” for the slope coefficients of interaction models, in order to distinguish them from the slope coefficients of multiple regression models.\n\n\n\n\n\nx:z (the interaction term)\nThe coefficient for an interaction term is\n\nan adjustment to the conditional effect of x when z increases by 1, and at the same time,\nan adjustment to the conditional effect of z when x increases by 1.\n\nFor example, if the interaction term is –2:\n\nincreasing x by 1 decreases the association between z and y by 2 units, and at the same time,\nincreasing z by 1 decreases the association between x and y by 2 units.\n\n\n\nWhat about other non-interacting predictors?\nThe interaction x:z changes how we interpret the slope coefficients for the interacting predictors x and z. But it does not change how we interpret the slope coefficients for other predictors in our model.\nAny variables that are not involved in the interaction are still just held constant. And when we interpret those non-interacting coefficients, we hold constant the interacting variables.\nFor example, suppose we also had another predictor \\(c\\) in our model:\n\\[\ny = \\beta_0 +\n(\\beta_1 \\cdot x) +\n(\\beta_2 \\cdot z) +\n(\\beta_3 \\cdot x \\cdot z) +\n(\\beta_4 \\cdot c) +\n\\epsilon\n\\]\nor equivalently in R notation\nlm(y ~ x + z + x:z + c)\nthe interpretations are as follows:\n\n\n\n\n\n\n\nCoefficient\nInterpretation\n\n\n\n\n(Intercept) = \\(\\beta_0\\)\nThe estimated mean outcome when all predictors are zero\n\n\nx = \\(\\beta_1\\)\nHolding c constant, when z is zero, how much does y increase/decrease when x is increased by one unit?\n\n\nz = \\(\\beta_2\\)\nHolding c constant, when x is zero, how much does y increase/decrease when z is increased by one unit?\n\n\nx:z = \\(\\beta_3\\)\n(1) How much does the association between x and y increase/decrease when z is increased by one unit, holding c constant?  (2) How much does the association between z and y increase/decrease when x is increased by one unit, holding c constant?\n\n\nc = \\(\\beta_4\\)\nHolding x and z constant, how much does y increase/decrease when c is increased by one unit?",
+    "crumbs": [
+      "Block 3: Interactions",
+      "Interaction models overview"
+    ]
+  },
+  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "DAPR2 flash cards (2026/27)",
@@ -1290,49 +1818,43 @@
     "href": "resources/workflow-b3.html",
     "title": "LM analysis workflow (Block 3)",
     "section": "",
-    "text": "You do not need to memorise these steps. This page is here so you can refer to it while working through analyses using linear models.\nYou won’t need to use every step below for every analysis, and they don’t need to be in this specific order either. This is just the order Elizabeth usually uses 😊\nThink of these steps like a buffet to pick and choose from, depending on what your analysis needs."
+    "text": "You do not need to memorise these steps. This page is here so you can refer to it while working through analyses using linear models.\nYou won’t need to use every step below for every analysis, and they don’t need to be in this specific order either. This is just the order Elizabeth usually uses 😊\nThink of these steps like a buffet to pick and choose from, depending on what your analysis needs.",
+    "crumbs": [
+      "More resources",
+      "LM analysis workflow (Block 3)"
+    ]
   },
   {
     "objectID": "resources/workflow-b3.html#phase-1-before-model-fitting",
     "href": "resources/workflow-b3.html#phase-1-before-model-fitting",
     "title": "LM analysis workflow (Block 3)",
     "section": "Phase 1: Before model fitting",
-    "text": "Phase 1: Before model fitting\n\n1a: Set up your code and data\n\nLoad the required R packages. You’ll probably need at least:\n\ntidyverse (for managing and wrangling data)\npsych (for descriptives)\nsjPlot (for nice regression tables and plots)\nkableExtra (for nicely-formatted tables)\npatchwork (for combining multiple plots into one graphic)\ncar (for assumption/diagnostic checks)\ninteractions (for probing and plotting interaction models)\n\nRead in your data.\nTidy data (e.g., any missingness, any implausible values? are data types set correctly?).\n\n\n\n1b: Set up the variables you’ll model\n\nBased on the RQ, decide whether you’ll test your hypotheses using coefficient significance tests or model comparison.\n\nsee Comparing LMs flash card\n\nBased on the RQ, decide whether your model requires an interaction between predictors.\n\nsee Interaction models overview flash card\n\nBased on the RQ, identify your outcome variable and the predictors.\nSet up categorical predictors. (e.g., factor levels? which contrast coding scheme?)\n\nsee Contrast coding flash card\n\nSet up continuous predictors. (e.g., any transformations?)\nExplore patterns in the data by plotting outcome and predictor variables together. (It’s most reader-friendly to plot the transformed version of the data, the version that you’ll also be modelling.)\n\nsee Exploring data visually flash card"
+    "text": "Phase 1: Before model fitting\n\n1a: Set up your code and data\n\nLoad the required R packages. You’ll probably need at least:\n\ntidyverse (for managing and wrangling data)\npsych (for descriptives)\nsjPlot (for nice regression tables and plots)\nkableExtra (for nicely-formatted tables)\npatchwork (for combining multiple plots into one graphic)\ncar (for assumption/diagnostic checks)\ninteractions (for probing and plotting interaction models)\n\nRead in your data.\nTidy data (e.g., any missingness, any implausible values? are data types set correctly?).\n\n\n\n1b: Set up the variables you’ll model\n\nBased on the RQ, decide whether you’ll test your hypotheses using coefficient significance tests or model comparison.\n\nsee Comparing LMs flash card\n\nBased on the RQ, decide whether your model requires an interaction between predictors.\n\nsee Interaction models overview flash card\n\nBased on the RQ, identify your outcome variable and the predictors.\nSet up categorical predictors. (e.g., factor levels? which contrast coding scheme?)\n\nsee Contrast coding flash card\n\nSet up continuous predictors. (e.g., any transformations?)\nExplore patterns in the data by plotting outcome and predictor variables together. (It’s most reader-friendly to plot the transformed version of the data, the version that you’ll also be modelling.)\n\nsee Exploring data visually flash card",
+    "crumbs": [
+      "More resources",
+      "LM analysis workflow (Block 3)"
+    ]
   },
   {
     "objectID": "resources/workflow-b3.html#phase-2-model-fitting",
     "href": "resources/workflow-b3.html#phase-2-model-fitting",
     "title": "LM analysis workflow (Block 3)",
     "section": "Phase 2: Model fitting",
-    "text": "Phase 2: Model fitting\n\nWrite the mathematical model formulation for your model(s).\nExplicitly define the hypotheses that your RQ is aiming to test.\nFit your model(s) using lm()."
+    "text": "Phase 2: Model fitting\n\nWrite the mathematical model formulation for your model(s).\nExplicitly define the hypotheses that your RQ is aiming to test.\nFit your model(s) using lm().",
+    "crumbs": [
+      "More resources",
+      "LM analysis workflow (Block 3)"
+    ]
   },
   {
     "objectID": "resources/workflow-b3.html#phase-3-after-model-fitting",
     "href": "resources/workflow-b3.html#phase-3-after-model-fitting",
     "title": "LM analysis workflow (Block 3)",
     "section": "Phase 3: After model fitting",
-    "text": "Phase 3: After model fitting\n\n3a: Check assumptions and diagnostics\n\nCheck model assumptions.\n\nsee LM assumptions flash card\n\nIf model assumptions about normality/equal variance of errors are violated, consider why; if you’re confident the issue is not due to model misspecification, then bootstrap model estimates.\n\nsee Bootstrapping flash card\n\nRun diagnostics for multicollinearity.\n\nsee Checking multicollinearity flash card\n\nRun diagnostics for influential observations.\n\nsee Influential observations flash card\n\nIf you find extreme influential observations: run sensitivity analysis.\n\nsee Sensitivity analysis flash card\n\n\n\n\n3b: Plot and interpret model estimates\n\nInterpret the coefficient estimates (if appropriate for your RQ).\nGenerate a nicely-formatted regression table (if appropriate for your RQ).\n\nsee Formatting and presenting results flash card\n\nCompare models and interpret model comparison statistics (if appropriate for your RQ).\n\nsee Comparing LMs flash card\n\nPlot model-fitted values and/or simple slopes/simple effects (if appropriate for your RQ).\n\n\n\n3c: Write up methods and results\n\nWrite up your analysis and results.\n\nsee Reporting LM analysis flash card"
-  },
-  {
-    "objectID": "block2/bootstrapping.html#conceptual-background",
-    "href": "block2/bootstrapping.html#conceptual-background",
-    "title": "Bootstrapping",
-    "section": "Conceptual background",
-    "text": "Conceptual background\nThe bootstrap method is an alternative non-parametric method of constructing a standard error. Instead of having to rely on calculating the standard error with a formula and potentially applying fancy mathematical corrections, bootstrapping involves mimicking the idea of “repeatedly sampling from the population”. It does so by repeatedly resampling with replacement from our original sample.\nWhat this means is that we don’t have to rely on any assumptions about our model residuals, because we actually generate an actual distribution that we can take as an approximation of our sampling distribution, meaning that we can actually look at where 95% of the distribution falls, without having to rely on any summing of squared deviations.\nNote, the bootstrap may provide us with an alternative way of conducting inference, but our model may still be mis-specified. It is also very important to remember that bootstrapping is entirely reliant on utilising our original sample to pretend that it is a population (and mimic sampling from that population). If our original sample is not representative of the population that we’re interested in, bootstrapping doesn’t help us at all.\nThe bootstrap is a general approach to assessing whether the sample results are statistically significant or not, and allows us to draw inferences to the population from a regression model. This method is assumption-free and does not rely on conditions such as normality of the residuals.\nIt is based on sampling repeatedly with replacement (to avoid always getting the original sample exactly) from the data at hand, and then computing the regression coefficients from each re-sample. We will equivalently use the word “bootstrap sample” or “resample” (for sample with replacement).",
+    "text": "Phase 3: After model fitting\n\n3a: Check assumptions and diagnostics\n\nCheck model assumptions.\n\nsee LM assumptions flash card\n\nIf model assumptions about normality/equal variance of errors are violated, consider why; if you’re confident the issue is not due to model misspecification, then bootstrap model estimates.\n\nsee Bootstrapping flash card\n\nRun diagnostics for multicollinearity.\n\nsee Checking multicollinearity flash card\n\nRun diagnostics for influential observations.\n\nsee Influential observations flash card\n\nIf you find extreme influential observations: run sensitivity analysis.\n\nsee Sensitivity analysis flash card\n\n\n\n\n3b: Plot and interpret model estimates\n\nInterpret the coefficient estimates (if appropriate for your RQ).\nGenerate a nicely-formatted regression table (if appropriate for your RQ).\n\nsee Formatting and presenting results flash card\n\nCompare models and interpret model comparison statistics (if appropriate for your RQ).\n\nsee Comparing LMs flash card\n\nPlot model-fitted values and/or simple slopes/simple effects (if appropriate for your RQ).\n\n\n\n3c: Write up methods and results\n\nWrite up your analysis and results.\n\nsee Reporting LM analysis flash card",
     "crumbs": [
-      "Block 2: Extending LM",
-      "Bootstrapping"
-    ]
-  },
-  {
-    "objectID": "block2/bootstrapping.html#what-becomes-impossible-with-bootstrapped-models",
-    "href": "block2/bootstrapping.html#what-becomes-impossible-with-bootstrapped-models",
-    "title": "Bootstrapping",
-    "section": "What becomes impossible with bootstrapped models",
-    "text": "What becomes impossible with bootstrapped models\nMany of the “Phase 3” (after model fitting) analysis steps are not possible with bootstrapped models—at least not with the machinery you’ve gotten to know in DAPR2.\nThis is usually because those analysis steps rely on the original model’s estimates of variability and/or have not been coded to be compatible with how data is stored within bootstrapped models.\nFor example:\n\nYou cannot check Cook’s Distance for observations in a bootstrapped model.\nYou cannot compute VIF or GVIF values for predictors in a bootstrapped model.\nYou cannot generate or plot model-fitted values from a bootstrapped model.\n\nIf you are ever in a scenario where you want to calculate these things but cannot, it’s sufficient to say that because you’ve bootstrapped your model estimates, these things are not possible. (Some may technically be possible, but that’s outside the scope of this course.)",
-    "crumbs": [
-      "Block 2: Extending LM",
-      "Bootstrapping"
+      "More resources",
+      "LM analysis workflow (Block 3)"
     ]
   }
 ]
